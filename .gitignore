@@ -5,6 +5,7 @@ entrance2-check.jpg
 /build/
 /out/
 /dist/
+/dist-ci/
 /bin/64/
 /bin/arm64/
 /x64/
