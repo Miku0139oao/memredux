@@ -40,7 +40,20 @@ To activate portable mode, create "memredux.ini" in application folder, or move 
 Mem Redux continues development from upstream `master` (v3.5.2 plus ~40 unreleased fixes). The first branded release, **v1.0.0**, is in progress — see [ROADMAP.md](/ROADMAP.md) for scope and acceptance criteria.
 
 ### Verification:
-Release binaries and `SHA256SUMS` will be signed with the project's own GPG key (fingerprint published with the first release). Upstream signing keys are **not** used for Mem Redux binaries.
+Every release ships `SHA256SUMS` plus GPG signatures (`.asc`) for each artifact, produced with the project's own key — upstream signing keys are **not** used for Mem Redux binaries.
+
+```
+key fingerprint: 357AE4E082244B00A84E2E8449CBB9A4E6CB6F71
+public key:      pubkey.asc
+```
+
+```sh
+gpg --import pubkey.asc
+gpg --verify SHA256SUMS.asc SHA256SUMS
+sha256sum -c SHA256SUMS
+```
+
+On Windows: `Get-FileHash <file> -Algorithm SHA256` and compare against `SHA256SUMS`.
 
 ---
 ### Upstream project & credit

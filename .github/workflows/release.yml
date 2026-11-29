@@ -1,0 +1,157 @@
+name: release
+
+on:
+  push:
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-2022
+    env:
+      GH_TOKEN: ${{ github.token }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Resolve version
+        shell: pwsh
+        run: |
+          $match = Select-String -Path src/app.h -Pattern '#define APP_VERSION L"([^"]+)"'
+          if (-not $match) { throw 'APP_VERSION not found in src/app.h' }
+          $ver = $match.Matches[0].Groups[1].Value
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            $tagVer = $env:GITHUB_REF_NAME -replace '^v', ''
+            if ($tagVer -ne $ver) { throw "tag $env:GITHUB_REF_NAME does not match APP_VERSION $ver" }
+          }
+          "APP_VERSION=$ver" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Host "release version: $ver"
+
+      - name: Locale drift check
+        shell: pwsh
+        run: python tools/build_locale.py --check
+
+      - name: Add MSBuild to PATH
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Build x64
+        shell: pwsh
+        run: msbuild memreduct.sln -property:Configuration=Release -property:Platform=x64 -m -verbosity:minimal
+
+      - name: Build ARM64
+        shell: pwsh
+        run: msbuild memreduct.sln -property:Configuration=Release -property:Platform=ARM64 -m -verbosity:minimal
+
+      - name: Package portable and source archives
+        shell: pwsh
+        run: tools/package.ps1 -Version $env:APP_VERSION
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path dist -Force | Out-Null
+          if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) {
+            choco install nsis -y --no-progress
+            $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
+          }
+          makensis /V2 /DAPP_VERSION=$env:APP_VERSION packaging/memredux.nsi
+          if ($LASTEXITCODE -ne 0) { throw "makensis failed with exit code $LASTEXITCODE" }
+
+      - name: Checksums and signatures
+        shell: pwsh
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+        run: |
+          $files = Get-ChildItem dist -File | Where-Object { $_.Name -notlike '*.asc' } | Sort-Object Name
+          $lines = foreach ($f in $files) {
+            "{0}  {1}" -f (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower(), $f.Name
+          }
+          [System.IO.File]::WriteAllText((Join-Path $PWD 'dist/SHA256SUMS'), (($lines -join "`n") + "`n"))
+
+          if (-not $env:GPG_PRIVATE_KEY) {
+            Write-Warning 'GPG_PRIVATE_KEY secret is not set - artifacts are not signed.'
+            exit 0
+          }
+
+          if (-not (Get-Command gpg -ErrorAction SilentlyContinue)) {
+            choco install gnupg -y --no-progress
+            $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
+          }
+
+          $keyFile = Join-Path $env:RUNNER_TEMP 'gpg-key.asc'
+          [System.IO.File]::WriteAllText($keyFile, $env:GPG_PRIVATE_KEY)
+          gpg --batch --yes --import $keyFile
+          if ($LASTEXITCODE -ne 0) { throw 'failed to import signing key' }
+          Remove-Item $keyFile -Force
+
+          $fpr = ((gpg --list-secret-keys --with-colons | Where-Object { $_ -like 'fpr:*' }) | Select-Object -First 1)
+          if (-not $fpr) { throw 'signing key not found after import' }
+          $fpr = $fpr.Split(':')[9]
+          Write-Host "signing with key $fpr"
+
+          Get-ChildItem dist -File | Where-Object { $_.Name -notlike '*.asc' } | ForEach-Object {
+            gpg --batch --yes --armor --local-user $fpr --detach-sign $_.FullName
+            if ($LASTEXITCODE -ne 0) { throw "signing failed for $($_.Name)" }
+          }
+
+          Get-ChildItem dist -Filter *.asc | ForEach-Object {
+            $target = $_.FullName -replace '\.asc$', ''
+            gpg --batch --verify $_.FullName $target 2>$null
+            if ($LASTEXITCODE -ne 0) { throw "signature verification failed for $($_.Name)" }
+          }
+          "GPG_FINGERPRINT=$fpr" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Upload packaged artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: memredux-release-${{ env.APP_VERSION }}
+          path: dist/*
+
+      - name: Create GitHub release
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $ver = $env:APP_VERSION
+          if (-not (Test-Path 'dist/SHA256SUMS.asc')) {
+            throw 'refusing to publish an unsigned release (SHA256SUMS.asc is missing)'
+          }
+          $assets = Get-ChildItem dist -File | ForEach-Object { $_.FullName }
+          $notes = "packaging/release-notes/$tag.md"
+          if (Test-Path $notes) {
+            gh release create $tag @assets --title "Mem Redux $ver" --notes-file $notes --verify-tag
+          } else {
+            gh release create $tag @assets --title "Mem Redux $ver" --generate-notes --verify-tag
+          }
+          if ($LASTEXITCODE -ne 0) { throw "gh release create failed with exit code $LASTEXITCODE" }
+
+      - name: Update VERSION manifest on master
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        run: |
+          $ver = $env:APP_VERSION
+          $content = "memredux=$ver|https://github.com/Miku0139oao/memredux/releases/download/v$ver/memredux-$ver-setup.exe;`nlanguage=0|https://raw.githubusercontent.com/Miku0139oao/memredux/master/bin/memredux.lng;`n"
+          $path = Join-Path (Get-Location) 'VERSION'
+          [System.IO.File]::WriteAllText($path, $content)
+
+          git diff --quiet -- VERSION
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host 'VERSION manifest already up to date.'
+            exit 0
+          }
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add VERSION
+          git commit -m "release: point update manifest to v$ver"
+          git push origin HEAD:master

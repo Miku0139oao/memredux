@@ -50,7 +50,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: memreduct-${{ matrix.platform }}
+          name: memredux-${{ matrix.platform }}
           path: |
             bin/${{ matrix.arch_dir }}/memredux.exe
             bin/${{ matrix.arch_dir }}/memredux.pdb

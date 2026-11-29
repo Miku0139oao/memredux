@@ -4,6 +4,7 @@ entrance2-check.jpg
 # Build outputs
 /build/
 /out/
+/dist/
 /bin/64/
 /bin/arm64/
 /x64/
