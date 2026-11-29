@@ -337,6 +337,14 @@ STRINGTABLE
 	IDS_MEMREGION_STANDBYLISTPRIORITY0 "Standby list (without priority)"
 	IDS_MEMREGION_REGISTRYCACHE "Registry cache"
 	IDS_MEMREGION_COMBINEMEMORYLISTS "Combine memory lists"
+
+	IDS_SUFFIX_WIN81 "(win8.1+)"
+	IDS_SUFFIX_WIN10 "(win10+)"
+
+	IDS_ABOUT_VERSION "Version %s %s, %d-bit (Unicode)"
+	IDS_ABOUT_FOOTER "This program is free software; you can redistribute it and/or modify it under the terms of the <a href=""https://github.com/henrypp/routine"">GNU General Public License 3</a> as published by the Free Software Foundation."
+
+	IDS_UPDATE_AUTOINSTALL "Automatically install non-executable updates"
 }
 
 //

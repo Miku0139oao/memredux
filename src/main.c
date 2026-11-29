@@ -293,10 +293,10 @@ VOID _app_buildregionlist (
 		_r_str_appendformat (buffer, length, L"- %s\r\n", _r_locale_getstring (IDS_MEMREGION_STANDBYLISTPRIORITY0));
 
 	if ((mask & REDUCT_REGISTRYCACHE) == REDUCT_REGISTRYCACHE)
-		_r_str_appendformat (buffer, length, L"- %s (win8.1+)\r\n", _r_locale_getstring (IDS_MEMREGION_REGISTRYCACHE));
+		_r_str_appendformat (buffer, length, L"- %s %s\r\n", _r_locale_getstring (IDS_MEMREGION_REGISTRYCACHE), _r_locale_getstring (IDS_SUFFIX_WIN81));
 
 	if ((mask & REDUCT_COMBINEMEMORYLISTS) == REDUCT_COMBINEMEMORYLISTS)
-		_r_str_appendformat (buffer, length, L"- %s (win10+)\r\n", _r_locale_getstring (IDS_MEMREGION_COMBINEMEMORYLISTS));
+		_r_str_appendformat (buffer, length, L"- %s %s\r\n", _r_locale_getstring (IDS_MEMREGION_COMBINEMEMORYLISTS), _r_locale_getstring (IDS_SUFFIX_WIN10));
 
 	StrTrimW (buffer, L"\r\n");
 }
@@ -1052,10 +1052,10 @@ INT_PTR CALLBACK SettingsProc (
 					_r_listview_additem (hwnd, IDC_REGIONS, 4, _r_locale_getstring (IDS_MEMREGION_STANDBYLISTPRIORITY0), I_DEFAULT, I_DEFAULT, REDUCT_STANDBYPRIORITY0LIST);
 					_r_listview_additem (hwnd, IDC_REGIONS, 5, _r_locale_getstring (IDS_MEMREGION_MODIFIEDFILECACHE), I_DEFAULT, I_DEFAULT, REDUCT_MODIFIEDFILECACHE);
 
-					_r_str_printf (buffer, RTL_NUMBER_OF (buffer), L"%s (win8.1+)", _r_locale_getstring (IDS_MEMREGION_REGISTRYCACHE));
+					_r_str_printf (buffer, RTL_NUMBER_OF (buffer), L"%s %s", _r_locale_getstring (IDS_MEMREGION_REGISTRYCACHE), _r_locale_getstring (IDS_SUFFIX_WIN81));
 					_r_listview_additem (hwnd, IDC_REGIONS, 6, buffer, I_DEFAULT, I_DEFAULT, REDUCT_REGISTRYCACHE);
 
-					_r_str_printf (buffer, RTL_NUMBER_OF (buffer), L"%s (win10+)", _r_locale_getstring (IDS_MEMREGION_COMBINEMEMORYLISTS));
+					_r_str_printf (buffer, RTL_NUMBER_OF (buffer), L"%s %s", _r_locale_getstring (IDS_MEMREGION_COMBINEMEMORYLISTS), _r_locale_getstring (IDS_SUFFIX_WIN10));
 					_r_listview_additem (hwnd, IDC_REGIONS, 7, buffer, I_DEFAULT, I_DEFAULT, REDUCT_COMBINEMEMORYLISTS);
 
 					_r_listview_setcolumn (hwnd, IDC_REGIONS, 0, NULL, -100);

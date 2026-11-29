@@ -1,3 +1,33 @@
+v1.0.0 (unreleased)
+
+Mem Redux — an unofficial community continuation of Mem Reduct, based on v3.5.2 plus the unreleased upstream master fixes (through 42ca050).
+
+\- renamed the product, executable and profile directory; existing Mem Reduct settings are imported on first start
+
+\- added a new application icon
+
+\- dropped 32-bit builds; targets are Windows 7 SP1+ (x64) and Windows 10+ (ARM64)
+
+\- built with MSVC v143 (Visual Studio 2022) against a pinned Windows SDK 10.0.26100.0
+
+\- memory cleanups now run on a worker thread; no more "Not Responding" freezes (issue #312)
+
+\- fixed a blank main window when the language file is missing or corrupt (issue #249)
+
+\- fixed pagefile percentages showing -nan(ind) when the pagefile is disabled (issue #262)
+
+\- per-pixel alpha tray icon: no more jagged digits with the transparent background option (issue #229, port of PR #271 by @XakerTwo)
+
+\- fixed the tray color picker refusing black (PR #269 by @XakerTwo)
+
+\- automatic cleanups are rate-limited by a 30-second cooldown, preventing the cleaning loop when memory stays above the limit (issues #191, #288)
+
+\- completed the Spanish translation; the about dialog, memory-region suffixes and update options are now translatable (issue #294)
+
+\- reproducible language pack compiler (tools/build_locale.py) with a CI drift check
+
+\- CI builds x64/ARM64 binaries, the NSIS installer, portable archives and a complete GPLv3 source archive; releases are signed with the project GPG key (SHA256SUMS + .asc)
+
 v3.5.2 (1 April 2025)
 
 \- added modified file cache clean
