@@ -28,7 +28,6 @@ InstallDir "$PROGRAMFILES64\${APP_NAME}"
 InstallDirRegKey HKLM "Software\Mem Redux" "InstallDir"
 RequestExecutionLevel admin
 SetCompressor /SOLID lzma
-SetRegView 64
 BrandingText "${APP_NAME} ${APP_VERSION}"
 
 VIProductVersion "${APP_VERSION}.0"
@@ -59,6 +58,7 @@ VIAddVersionKey /LANG=1033 "Publisher" "${APP_PUBLISHER}"
 
 Section "Install"
   SetShellVarContext all
+  SetRegView 64
   SetOverwrite on
 
   ; install the binary that matches the native architecture
@@ -126,6 +126,7 @@ SectionEnd
 
 Section "Uninstall"
   SetShellVarContext all
+  SetRegView 64
 
   Delete "$SMPROGRAMS\${APP_NAME}\${APP_NAME}.lnk"
   Delete "$SMPROGRAMS\${APP_NAME}\Uninstall ${APP_NAME}.lnk"
