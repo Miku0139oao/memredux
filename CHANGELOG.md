@@ -16,9 +16,9 @@ Mem Redux — an unofficial community continuation of Mem Reduct, based on v3.5.
 
 \- fixed pagefile percentages showing -nan(ind) when the pagefile is disabled (issue #262)
 
-\- per-pixel alpha tray icon: no more jagged digits with the transparent background option (issue #229, port of PR #271 by @XakerTwo)
+\- per-pixel alpha tray icon: no more jagged digits with the transparent background option (issue #229, port of upstream PR #271 by XakerTwo)
 
-\- fixed the tray color picker refusing black (PR #269 by @XakerTwo)
+\- fixed the tray color picker refusing black (upstream PR #269 by XakerTwo)
 
 \- automatic cleanups are rate-limited by a 30-second cooldown, preventing the cleaning loop when memory stays above the limit (issues #191, #288)
 
