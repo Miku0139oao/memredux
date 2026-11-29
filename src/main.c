@@ -267,122 +267,52 @@ CleanupExit:
 	return status;
 }
 
-VOID _app_memoryclean (
-	_In_opt_ HWND hwnd,
-	_In_ CLEANUP_SOURCE_ENUM src,
-	_In_opt_ ULONG mask
+// builds the "- region" list shown in the confirmation and result messages
+VOID _app_buildregionlist (
+	_In_ ULONG mask,
+	_Out_ LPWSTR buffer,
+	_In_ ULONG_PTR length
 )
 {
-	WCHAR buffer_cleaned_result[0x100] = {0}, buffer_region[0x100] = {0}, buffer_result[0x100] = {0};
+	if ((mask & REDUCT_WORKINGSET) == REDUCT_WORKINGSET)
+		_r_str_appendformat (buffer, length, L"- %s\r\n", _r_locale_getstring (IDS_MEMREGION_WORKINGSET));
+
+	if ((mask & REDUCT_SYSTEMFILECACHE) == REDUCT_SYSTEMFILECACHE)
+		_r_str_appendformat (buffer, length, L"- %s\r\n", _r_locale_getstring (IDS_MEMREGION_SYSTEMFILECACHE));
+
+	if ((mask & REDUCT_MODIFIEDFILECACHE) == REDUCT_MODIFIEDFILECACHE)
+		_r_str_appendformat (buffer, length, L"- %s\r\n", _r_locale_getstring (IDS_MEMREGION_MODIFIEDFILECACHE));
+
+	if ((mask & REDUCT_MODIFIEDLIST) == REDUCT_MODIFIEDLIST)
+		_r_str_appendformat (buffer, length, L"- %s*\r\n", _r_locale_getstring (IDS_MEMREGION_MODIFIEDLIST));
+
+	if ((mask & REDUCT_STANDBYLIST) == REDUCT_STANDBYLIST)
+		_r_str_appendformat (buffer, length, L"- %s*\r\n", _r_locale_getstring (IDS_MEMREGION_STANDBYLIST));
+
+	if ((mask & REDUCT_STANDBYPRIORITY0LIST) == REDUCT_STANDBYPRIORITY0LIST)
+		_r_str_appendformat (buffer, length, L"- %s\r\n", _r_locale_getstring (IDS_MEMREGION_STANDBYLISTPRIORITY0));
+
+	if ((mask & REDUCT_REGISTRYCACHE) == REDUCT_REGISTRYCACHE)
+		_r_str_appendformat (buffer, length, L"- %s (win8.1+)\r\n", _r_locale_getstring (IDS_MEMREGION_REGISTRYCACHE));
+
+	if ((mask & REDUCT_COMBINEMEMORYLISTS) == REDUCT_COMBINEMEMORYLISTS)
+		_r_str_appendformat (buffer, length, L"- %s (win10+)\r\n", _r_locale_getstring (IDS_MEMREGION_COMBINEMEMORYLISTS));
+
+	StrTrimW (buffer, L"\r\n");
+}
+
+// performs the actual reduction; runs on a worker thread for UI-triggered
+// cleanups so the window stays responsive (issue #312)
+ULONG64 _app_memoryclean_execute (
+	_In_ ULONG mask
+)
+{
 	MEMORY_COMBINE_INFORMATION_EX combine_info_ex = {0};
 	SYSTEM_FILECACHE_INFORMATION sfci = {0};
 	SYSTEM_MEMORY_LIST_COMMAND command;
 	R_MEMORY_INFO mem_info;
-	ULONG64 reduct_after, reduct_before;
-	ULONG flags = NIIF_WARNING;
+	ULONG64 reduct_before, reduct_after;
 	NTSTATUS status;
-
-	if (!_r_config_getboolean (L"IsNotificationsSound", TRUE, NULL))
-		flags |= NIIF_NOSOUND;
-
-	if (!_r_sys_iselevated ())
-	{
-		if (_r_app_runasadmin ())
-		{
-			if (hwnd)
-				DestroyWindow (hwnd);
-		}
-		else
-		{
-			if (src == SOURCE_CMDLINE)
-			{
-				if (hwnd)
-					_r_show_message (hwnd, MB_OK | MB_ICONSTOP, _r_locale_getstring (IDS_STATUS_NOPRIVILEGES), NULL);
-			}
-			else
-			{
-				if (hwnd)
-					_r_tray_popup (hwnd, &GUID_TrayIcon, flags, _r_app_getname (), _r_locale_getstring (IDS_STATUS_NOPRIVILEGES));
-			}
-		}
-
-		return;
-	}
-
-	if (mask == 0)
-		mask = _r_config_getulong (L"ReductMask2", REDUCT_MASK_DEFAULT, NULL);
-
-	if (src == SOURCE_AUTO)
-	{
-		if (!_r_config_getboolean (L"IsAllowStandbyListCleanup", FALSE, NULL))
-			mask &= ~REDUCT_MASK_FREEZES; // exclude freezes from autoclean feature ;)
-	}
-
-	if ((mask & REDUCT_WORKINGSET) == REDUCT_WORKINGSET)
-	{
-		_r_str_append (buffer_region, RTL_NUMBER_OF (buffer_region), L"- ");
-		_r_str_append (buffer_region, RTL_NUMBER_OF (buffer_region), _r_locale_getstring (IDS_MEMREGION_WORKINGSET));
-		_r_str_append (buffer_region, RTL_NUMBER_OF (buffer_region), L"\r\n");
-	}
-
-	if ((mask & REDUCT_SYSTEMFILECACHE) == REDUCT_SYSTEMFILECACHE)
-	{
-		_r_str_append (buffer_region, RTL_NUMBER_OF (buffer_region), L"- ");
-		_r_str_append (buffer_region, RTL_NUMBER_OF (buffer_region), _r_locale_getstring (IDS_MEMREGION_SYSTEMFILECACHE));
-		_r_str_append (buffer_region, RTL_NUMBER_OF (buffer_region), L"\r\n");
-	}
-
-	if ((mask & REDUCT_MODIFIEDFILECACHE) == REDUCT_MODIFIEDFILECACHE)
-	{
-		_r_str_append (buffer_region, RTL_NUMBER_OF (buffer_region), L"- ");
-		_r_str_append (buffer_region, RTL_NUMBER_OF (buffer_region), _r_locale_getstring (IDS_MEMREGION_MODIFIEDFILECACHE));
-		_r_str_append (buffer_region, RTL_NUMBER_OF (buffer_region), L"\r\n");
-	}
-
-	if ((mask & REDUCT_MODIFIEDLIST) == REDUCT_MODIFIEDLIST)
-	{
-		_r_str_append (buffer_region, RTL_NUMBER_OF (buffer_region), L"- ");
-		_r_str_append (buffer_region, RTL_NUMBER_OF (buffer_region), _r_locale_getstring (IDS_MEMREGION_MODIFIEDLIST));
-		_r_str_append (buffer_region, RTL_NUMBER_OF (buffer_region), L"*\r\n");
-	}
-
-	if ((mask & REDUCT_STANDBYLIST) == REDUCT_STANDBYLIST)
-	{
-		_r_str_append (buffer_region, RTL_NUMBER_OF (buffer_region), L"- ");
-		_r_str_append (buffer_region, RTL_NUMBER_OF (buffer_region), _r_locale_getstring (IDS_MEMREGION_STANDBYLIST));
-		_r_str_append (buffer_region, RTL_NUMBER_OF (buffer_region), L"*\r\n");
-	}
-
-	if ((mask & REDUCT_STANDBYPRIORITY0LIST) == REDUCT_STANDBYPRIORITY0LIST)
-	{
-		_r_str_append (buffer_region, RTL_NUMBER_OF (buffer_region), L"- ");
-		_r_str_append (buffer_region, RTL_NUMBER_OF (buffer_region), _r_locale_getstring (IDS_MEMREGION_STANDBYLISTPRIORITY0));
-		_r_str_append (buffer_region, RTL_NUMBER_OF (buffer_region), L"\r\n");
-	}
-
-	if ((mask & REDUCT_REGISTRYCACHE) == REDUCT_REGISTRYCACHE)
-	{
-		_r_str_append (buffer_region, RTL_NUMBER_OF (buffer_region), L"- ");
-		_r_str_appendformat (buffer_region, RTL_NUMBER_OF (buffer_region), L"%s (win8.1+)", _r_locale_getstring (IDS_MEMREGION_REGISTRYCACHE));
-		_r_str_append (buffer_region, RTL_NUMBER_OF (buffer_region), L"\r\n");
-	}
-
-	if ((mask & REDUCT_COMBINEMEMORYLISTS) == REDUCT_COMBINEMEMORYLISTS)
-	{
-		_r_str_append (buffer_region, RTL_NUMBER_OF (buffer_region), L"- ");
-		_r_str_appendformat (buffer_region, RTL_NUMBER_OF (buffer_region), L"%s (win10+)", _r_locale_getstring (IDS_MEMREGION_COMBINEMEMORYLISTS));
-		_r_str_append (buffer_region, RTL_NUMBER_OF (buffer_region), L"\r\n");
-	}
-
-	StrTrimW (buffer_region, L"\r\n");
-
-	if (src == SOURCE_MANUAL)
-	{
-		if (!_r_show_confirmmessage (hwnd, _r_locale_getstring (IDS_QUESTION), buffer_region, L"IsShowReductConfirmation", FALSE))
-			return;
-	}
-
-	SetCursor (LoadCursorW (NULL, IDC_WAIT));
 
 	// difference (before)
 	reduct_before = _app_getmemoryinfo (&mem_info);
@@ -465,41 +395,172 @@ VOID _app_memoryclean (
 			_r_log (LOG_LEVEL_ERROR, NULL, L"NtSetSystemInformation", L"SystemCombinePhysicalMemoryInformation", status);
 	}
 
-	SetCursor (LoadCursorW (NULL, IDC_ARROW));
-
 	// difference (after)
 	reduct_after = _app_getmemoryinfo (&mem_info);
 
-	reduct_after = (reduct_after < reduct_before) ? (reduct_before - reduct_after) : 0;
+	return (reduct_after < reduct_before) ? (reduct_before - reduct_after) : 0;
+}
 
-	// time of last cleaning
+// shows the result of a finished cleanup; always runs on the UI thread
+VOID _app_memoryclean_finish (
+	_In_ PCLEAN_CONTEXT ctx
+)
+{
+	WCHAR buffer_cleaned_result[0x100] = {0}, buffer_region[0x400] = {0}, buffer_result[0x400] = {0};
+
+	// time of last cleaning (drives the autoclean cooldown, issue #191)
 	_r_config_setlong64 (L"StatisticLastReduct", _r_unixtime_now (), NULL);
 
-	_r_format_bytesize64 (buffer_cleaned_result, RTL_NUMBER_OF (buffer_cleaned_result), reduct_after);
+	_app_buildregionlist (ctx->mask, buffer_region, RTL_NUMBER_OF (buffer_region));
+
+	_r_format_bytesize64 (buffer_cleaned_result, RTL_NUMBER_OF (buffer_cleaned_result), ctx->reduct_after);
 
 	_r_str_printf (buffer_result, RTL_NUMBER_OF (buffer_result), _r_locale_getstring (IDS_STATUS_CLEANED), buffer_cleaned_result);
 	_r_str_printf (buffer_result, RTL_NUMBER_OF (buffer_result), L"%s\r\n\r\n%s:\r\n%s", buffer_result, _r_locale_getstring (IDS_TITLE_3), buffer_region);
 
-	if (src == SOURCE_CMDLINE)
+	if (ctx->src == SOURCE_CMDLINE)
 	{
 		if (_r_config_getboolean (L"BalloonCleanResults", TRUE, NULL))
 		{
-			if (!_r_tray_popup (hwnd, &GUID_TrayIcon, flags, _r_app_getname (), buffer_result))
-				_r_show_message (hwnd, MB_OK | MB_ICONINFORMATION, _r_locale_getstring (IDS_SETTINGS_MEMORY), buffer_result);
+			if (!_r_tray_popup (ctx->hwnd, &GUID_TrayIcon, ctx->flags, _r_app_getname (), buffer_result))
+				_r_show_message (ctx->hwnd, MB_OK | MB_ICONINFORMATION, _r_locale_getstring (IDS_SETTINGS_MEMORY), buffer_result);
 		}
 		else
 		{
-			_r_show_message (hwnd, MB_OK | MB_ICONINFORMATION, _r_locale_getstring (IDS_SETTINGS_MEMORY), buffer_result);
+			_r_show_message (ctx->hwnd, MB_OK | MB_ICONINFORMATION, _r_locale_getstring (IDS_SETTINGS_MEMORY), buffer_result);
 		}
 	}
 	else
 	{
-		if (hwnd && _r_config_getboolean (L"BalloonCleanResults", TRUE, NULL))
-			_r_tray_popup (hwnd, &GUID_TrayIcon, flags, _r_app_getname (), buffer_result);
+		if (ctx->hwnd && _r_config_getboolean (L"BalloonCleanResults", TRUE, NULL))
+			_r_tray_popup (ctx->hwnd, &GUID_TrayIcon, ctx->flags, _r_app_getname (), buffer_result);
 	}
 
 	if (_r_config_getboolean (L"LogCleanResults", FALSE, NULL))
-		_r_log_v (LOG_LEVEL_INFO, NULL, _app_getcleanupreason (src), 0, buffer_cleaned_result);
+		_r_log_v (LOG_LEVEL_INFO, NULL, _app_getcleanupreason (ctx->src), 0, buffer_cleaned_result);
+
+	SetCursor (LoadCursorW (NULL, IDC_ARROW));
+
+	InterlockedExchange (&config.is_cleaning, 0);
+
+	_r_mem_free (ctx);
+}
+
+DWORD WINAPI _app_memoryclean_thread (
+	_In_ PVOID arglist
+)
+{
+	PCLEAN_CONTEXT ctx = (PCLEAN_CONTEXT)arglist;
+
+	ctx->reduct_after = _app_memoryclean_execute (ctx->mask);
+
+	// if the window is gone (e.g. the app is shutting down) just drop the result
+	if (!PostMessageW (ctx->hwnd, RM_CLEANRESULT, 0, (LPARAM)ctx))
+	{
+		InterlockedExchange (&config.is_cleaning, 0);
+
+		_r_mem_free (ctx);
+	}
+
+	return 0;
+}
+
+VOID _app_memoryclean (
+	_In_opt_ HWND hwnd,
+	_In_ CLEANUP_SOURCE_ENUM src,
+	_In_opt_ ULONG mask
+)
+{
+	WCHAR buffer_region[0x400] = {0};
+	PCLEAN_CONTEXT ctx;
+	HANDLE hthread;
+	ULONG flags = NIIF_WARNING;
+
+	if (!_r_config_getboolean (L"IsNotificationsSound", TRUE, NULL))
+		flags |= NIIF_NOSOUND;
+
+	if (!_r_sys_iselevated ())
+	{
+		if (_r_app_runasadmin ())
+		{
+			if (hwnd)
+				DestroyWindow (hwnd);
+		}
+		else
+		{
+			if (src == SOURCE_CMDLINE)
+			{
+				if (hwnd)
+					_r_show_message (hwnd, MB_OK | MB_ICONSTOP, _r_locale_getstring (IDS_STATUS_NOPRIVILEGES), NULL);
+			}
+			else
+			{
+				if (hwnd)
+					_r_tray_popup (hwnd, &GUID_TrayIcon, flags, _r_app_getname (), _r_locale_getstring (IDS_STATUS_NOPRIVILEGES));
+			}
+		}
+
+		return;
+	}
+
+	if (mask == 0)
+		mask = _r_config_getulong (L"ReductMask2", REDUCT_MASK_DEFAULT, NULL);
+
+	if (src == SOURCE_AUTO)
+	{
+		if (!_r_config_getboolean (L"IsAllowStandbyListCleanup", FALSE, NULL))
+			mask &= ~REDUCT_MASK_FREEZES; // exclude freezes from autoclean feature ;)
+	}
+
+	if (src == SOURCE_MANUAL)
+	{
+		_app_buildregionlist (mask, buffer_region, RTL_NUMBER_OF (buffer_region));
+
+		if (!_r_show_confirmmessage (hwnd, _r_locale_getstring (IDS_QUESTION), buffer_region, L"IsShowReductConfirmation", FALSE))
+			return;
+	}
+
+	ctx = _r_mem_allocate (sizeof (CLEAN_CONTEXT));
+
+	ctx->hwnd = hwnd;
+	ctx->src = src;
+	ctx->flags = flags;
+	ctx->mask = mask;
+	ctx->reduct_after = 0;
+
+	// a command-line cleanup runs before any window (or tray) exists
+	if (src == SOURCE_CMDLINE)
+	{
+		ctx->reduct_after = _app_memoryclean_execute (ctx->mask);
+
+		_app_memoryclean_finish (ctx);
+
+		return;
+	}
+
+	// reject reentrant cleanups while one is already running
+	if (InterlockedCompareExchange (&config.is_cleaning, 1, 0) != 0)
+	{
+		_r_mem_free (ctx);
+
+		return;
+	}
+
+	SetCursor (LoadCursorW (NULL, IDC_WAIT));
+
+	hthread = CreateThread (NULL, 0, &_app_memoryclean_thread, ctx, 0, NULL);
+
+	if (hthread)
+	{
+		CloseHandle (hthread);
+	}
+	else
+	{
+		// fall back to the synchronous path if the thread cannot be created
+		ctx->reduct_after = _app_memoryclean_execute (ctx->mask);
+
+		_app_memoryclean_finish (ctx);
+	}
 }
 
 VOID _app_fontinit (
@@ -2133,6 +2194,13 @@ INT_PTR CALLBACK DlgProc (
 					return result;
 				}
 			}
+
+			break;
+		}
+
+		case RM_CLEANRESULT:
+		{
+			_app_memoryclean_finish ((PCLEAN_CONTEXT)lparam);
 
 			break;
 		}

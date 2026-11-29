@@ -16,6 +16,9 @@ DEFINE_GUID (GUID_TrayIcon, 0xAE9053F0, 0x8D59, 0x4803, 0x9A, 0xBB, 0x74, 0xAF, 
 #define TIMER 1000
 #define UID 1337
 
+// posted by the background cleaning thread when the cleanup has finished
+#define RM_CLEANRESULT (WM_APP + 12)
+
 #define LANG_SUBMENU 1
 #define LANG_MENU 4
 
@@ -76,6 +79,7 @@ typedef struct _STATIC_DATA
 	HFONT hfont;
 	RECT icon_size;
 	ULONG ms_prev;
+	volatile LONG is_cleaning;
 } STATIC_DATA, *PSTATIC_DATA;
 
 typedef enum _CLEANUP_SOURCE_ENUM
@@ -85,5 +89,14 @@ typedef enum _CLEANUP_SOURCE_ENUM
 	SOURCE_HOTKEY,
 	SOURCE_CMDLINE
 } CLEANUP_SOURCE_ENUM, *PCLEANUP_SOURCE_ENUM;
+
+typedef struct _CLEAN_CONTEXT
+{
+	HWND hwnd;
+	CLEANUP_SOURCE_ENUM src;
+	ULONG64 reduct_after;
+	ULONG flags;
+	ULONG mask;
+} CLEAN_CONTEXT, *PCLEAN_CONTEXT;
 
 
