@@ -1,0 +1,56 @@
+name: build
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: x64
+            arch_dir: "64"
+          - platform: ARM64
+            arch_dir: arm64
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Locale drift check
+        if: matrix.platform == 'x64'
+        shell: pwsh
+        run: python tools/build_locale.py --check
+
+      - name: Add MSBuild to PATH
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Build (${{ matrix.platform }})
+        shell: pwsh
+        run: msbuild memreduct.sln -property:Configuration=Release -property:Platform=${{ matrix.platform }} -m -verbosity:minimal
+
+      - name: Smoke checks
+        shell: pwsh
+        run: |
+          $exe = "bin/${{ matrix.arch_dir }}/memreduct.exe"
+          if (!(Test-Path $exe)) { throw "missing $exe" }
+          $vi = (Get-Item $exe).VersionInfo
+          Write-Host "ProductVersion=$($vi.ProductVersion) FileVersion=$($vi.FileVersion)"
+          Get-FileHash $exe -Algorithm SHA256 | Format-List
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: memreduct-${{ matrix.platform }}
+          path: |
+            bin/${{ matrix.arch_dir }}/memreduct.exe
+            bin/${{ matrix.arch_dir }}/memreduct.pdb
