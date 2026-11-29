@@ -5,6 +5,8 @@
 
 #include "routine.h"
 
+#include "compat.h"
+
 #include "resource.h"
 #include "app.h"
 
