@@ -1,0 +1,21 @@
+Mem Redux — NOTICE
+
+Mem Redux is an unofficial community continuation (fork) of Mem Reduct.
+It is not affiliated with, endorsed by, or sponsored by Henry++ or the
+Mem Reduct project.
+
+Upstream project: https://github.com/henrypp/memreduct
+Upstream author:  Henry++ (https://github.com/henrypp)
+
+Copyright:
+- Mem Reduct:           (c) 2011-2026 Henry++ and contributors
+- Mem Redux changes:    (c) 2026 Mem Redux contributors
+
+License: GNU General Public License v3.0 (see LICENSE). All modifications
+to the original work are released under the same license. Modified files
+are listed in the CHANGELOG and included in each release's source archive.
+
+Official distribution: only https://github.com/Miku0139oao/memredux/releases
+Fake "Mem Reduct" websites and trojanized installers have been reported in
+the wild (upstream issues #301 and #323). Verify GPG signatures and the
+published SHA256SUMS before running any installer.

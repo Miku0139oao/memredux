@@ -1,12 +1,17 @@
-<h1 align="center">Mem Reduct</h1>
+<h1 align="center">Mem Redux</h1>
 
 <p align="center">
-	<a href="https://github.com/henrypp/memreduct/releases"><img src="https://img.shields.io/github/v/release/henrypp/memreduct?style=flat-square&include_prereleases&label=version" /></a>
-	<a href="https://github.com/henrypp/memreduct/releases"><img src="https://img.shields.io/github/downloads/henrypp/memreduct/total.svg?style=flat-square" /></a>
-	<a href="https://github.com/henrypp/memreduct/issues"><img src="https://img.shields.io/github/issues-raw/henrypp/memreduct.svg?style=flat-square&label=issues" /></a>
-	<a href="https://github.com/henrypp/memreduct/graphs/contributors"><img src="https://img.shields.io/github/contributors/henrypp/memreduct?style=flat-square" /></a>
-	<a href="https://github.com/henrypp/memreduct/blob/master/LICENSE"><img src="https://img.shields.io/github/license/henrypp/memreduct?style=flat-square" /></a>
+	<a href="https://github.com/Miku0139oao/memredux/releases"><img src="https://img.shields.io/github/v/release/Miku0139oao/memredux?style=flat-square&include_prereleases&label=version" /></a>
+	<a href="https://github.com/Miku0139oao/memredux/releases"><img src="https://img.shields.io/github/downloads/Miku0139oao/memredux/total.svg?style=flat-square" /></a>
+	<a href="https://github.com/Miku0139oao/memredux/issues"><img src="https://img.shields.io/github/issues-raw/Miku0139oao/memredux.svg?style=flat-square&label=issues" /></a>
+	<a href="https://github.com/Miku0139oao/memredux/graphs/contributors"><img src="https://img.shields.io/github/contributors/Miku0139oao/memredux?style=flat-square" /></a>
+	<a href="https://github.com/Miku0139oao/memredux/blob/master/LICENSE"><img src="https://img.shields.io/github/license/Miku0139oao/memredux?style=flat-square" /></a>
 </p>
+
+> [!WARNING]
+> **Mem Redux is an unofficial community continuation (fork) of [Mem Reduct](https://github.com/henrypp/memreduct) by Henry++.** It is not affiliated with, endorsed by, or sponsored by the upstream project or its author.
+>
+> The **only official download location** is this repository's [Releases](https://github.com/Miku0139oao/memredux/releases) page. Fake "Mem Reduct" websites and trojanized installers have been reported in the wild (see upstream issues [#301](https://github.com/henrypp/memreduct/issues/301) and [#323](https://github.com/henrypp/memreduct/issues/323)) — treat every other source as untrusted.
 
 -------
 
@@ -31,20 +36,15 @@ To activate portable mode, create "memreduct.ini" in application folder, or move
 - An SSE2-capable CPU
 - <s>KB2533623</s> [KB3063858](https://www.microsoft.com/en-us/download/details.aspx?id=47442) update for Windows 7 was required
 
-### Donate:
-- [Bitcoin](https://www.blockchain.com/btc/address/1LrRTXPsvHcQWCNZotA9RcwjsGcRghG96c) (BTC)
-- [Ethereum](https://www.blockchain.com/explorer/addresses/eth/0xe2C84A62eb2a4EF154b19bec0c1c106734B95960) (ETH)
-- [Yandex Money](https://yoomoney.ru/to/4100115776040583) (RUB)
-- [Paypal](https://paypal.me/henrypp) (USD)
+### Project status:
+Mem Redux continues development from upstream `master` (v3.5.2 plus ~40 unreleased fixes). The first branded release, **v1.0.0**, is in progress — see [ROADMAP.md](/ROADMAP.md) for scope and acceptance criteria.
 
-### GPG Signature:
-Binaries have GPG signature `memreduct.exe.sig` in application folder.
+### Verification:
+Release binaries and `SHA256SUMS` will be signed with the project's own GPG key (fingerprint published with the first release). Upstream signing keys are **not** used for Mem Redux binaries.
 
-- Public key: [pubkey.asc](https://raw.githubusercontent.com/henrypp/builder/master/pubkey.asc) ([pgpkeys.eu](https://pgpkeys.eu/pks/lookup?op=index&fingerprint=on&search=0x5635B5FD))
-- Key ID: 0x5635B5FD
-- Fingerprint: D985 2361 1524 AB29 BE73 30AC 2881 20A7 5635 B5FD
 ---
-- Website: [github.com/henrypp](https://github.com/henrypp)
-- Support: sforce5@mail.ru
+### Upstream project & credit
+- Mem Reduct by Henry++: https://github.com/henrypp/memreduct
+- This fork keeps the full upstream history and GPLv3 licensing; see [NOTICE](/NOTICE).
 ---
-(c) 2011-2026 Henry++
+(c) 2011-2026 Henry++ and Mem Redux contributors
