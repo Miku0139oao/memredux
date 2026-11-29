@@ -1688,6 +1688,34 @@ VOID _app_resizecolumns (
 	_r_listview_setcolumn (hwnd, IDC_LISTVIEW, 1, NULL, -50);
 }
 
+FORCEINLINE VOID _app_migratesettings ()
+{
+	static R_INITONCE init_once = PR_INITONCE_INIT;
+	PR_STRING old_path = NULL;
+	PR_STRING new_path;
+
+	if (!_r_initonce_begin (&init_once))
+		return;
+
+	// import settings from an upstream Mem Reduct installation (one-time)
+	if (!_r_app_isportable () && SUCCEEDED (_r_path_getknownfolder (&FOLDERID_RoamingAppData, 0, L"\\Henry++\\Mem Reduct\\memreduct.ini", &old_path)))
+	{
+		if (_r_fs_exists (&old_path->sr))
+		{
+			_r_app_getcachedirectory (TRUE); // ensure the roaming directory exists
+
+			new_path = _r_app_getconfigpath ();
+
+			if (new_path && !_r_fs_exists (&new_path->sr))
+				CopyFileW (old_path->buffer, new_path->buffer, TRUE);
+		}
+
+		_r_obj_dereference (old_path);
+	}
+
+	_r_initonce_end (&init_once);
+}
+
 VOID _app_initialize (
 	_In_opt_ HWND hwnd
 )
@@ -1696,6 +1724,8 @@ VOID _app_initialize (
 		SE_PROF_SINGLE_PROCESS_PRIVILEGE,
 		SE_INCREASE_QUOTA_PRIVILEGE,
 	};
+
+	_app_migratesettings ();
 
 	if (_r_sys_iselevated ())
 	{

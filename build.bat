@@ -22,13 +22,13 @@ if errorlevel 1 exit /b 1
 msbuild memreduct.sln -property:Configuration=Release -property:Platform=x64 -verbosity:minimal
 if errorlevel 1 exit /b 1
 
-if exist "bin\memreduct.lng" copy /y "bin\memreduct.lng" "bin\64\memreduct.lng" >nul
+if exist "bin\memredux.lng" copy /y "bin\memredux.lng" "bin\64\memredux.lng" >nul
 
 if /I "%~1"=="arm64" (
 	msbuild memreduct.sln -property:Configuration=Release -property:Platform=ARM64 -verbosity:minimal
 	if errorlevel 1 exit /b 1
 
-	if exist "bin\memreduct.lng" copy /y "bin\memreduct.lng" "bin\arm64\memreduct.lng" >nul
+	if exist "bin\memredux.lng" copy /y "bin\memredux.lng" "bin\arm64\memredux.lng" >nul
 )
 
 echo Build finished.

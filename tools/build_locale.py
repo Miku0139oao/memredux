@@ -114,7 +114,7 @@ def compile_locale(app):
 
 def main():
     parser = argparse.ArgumentParser(description='Compile the runtime locale file.')
-    parser.add_argument('--app', default='memreduct', help='application short name (default: memreduct)')
+    parser.add_argument('--app', default='memredux', help='application short name (default: memredux)')
     parser.add_argument('--output', default=None, help='output path (default: bin/<app>.lng)')
     parser.add_argument('--check', action='store_true', help='verify the output file is up to date and exit non-zero otherwise')
     args = parser.parse_args()
