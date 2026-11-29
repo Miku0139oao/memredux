@@ -41,7 +41,7 @@ jobs:
       - name: Smoke checks
         shell: pwsh
         run: |
-          $exe = "bin/${{ matrix.arch_dir }}/memreduct.exe"
+          $exe = "bin/${{ matrix.arch_dir }}/memredux.exe"
           if (!(Test-Path $exe)) { throw "missing $exe" }
           $vi = (Get-Item $exe).VersionInfo
           Write-Host "ProductVersion=$($vi.ProductVersion) FileVersion=$($vi.FileVersion)"
@@ -52,5 +52,5 @@ jobs:
         with:
           name: memreduct-${{ matrix.platform }}
           path: |
-            bin/${{ matrix.arch_dir }}/memreduct.exe
-            bin/${{ matrix.arch_dir }}/memreduct.pdb
+            bin/${{ matrix.arch_dir }}/memredux.exe
+            bin/${{ matrix.arch_dir }}/memredux.pdb
